@@ -1,0 +1,56 @@
+# ---------------------------------------------------------------
+# Terraform : état, plugins et valeurs personnelles (JAMAIS sur GitHub)
+# ---------------------------------------------------------------
+infra/.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*.tfvars
+!*.tfvars.example
+# (on GARDE .terraform.lock.hcl : il fige les versions des providers)
+
+# ---------------------------------------------------------------
+# Databricks
+# ---------------------------------------------------------------
+.databricks/
+.databrickscfg
+
+# ---------------------------------------------------------------
+# Python / Jupyter / dbt
+# ---------------------------------------------------------------
+.venv/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
+profiles.yml
+
+# ---------------------------------------------------------------
+# Données téléchargées en local (elles vivent dans ADLS)
+# ---------------------------------------------------------------
+data/
+*.csv.gz
+
+# ---------------------------------------------------------------
+# Documentation personnelle (révision, entretien) : reste en local
+# ---------------------------------------------------------------
+docs/
+
+# ---------------------------------------------------------------
+# Secrets et fichiers système
+# ---------------------------------------------------------------
+.env
+.env.*
+*.token
+*.pem
+.DS_Store
+.vscode/
+.idea/
