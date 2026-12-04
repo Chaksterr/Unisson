@@ -1,0 +1,175 @@
+{
+  "name": "unisson-pipeline",
+  "description": "Pipeline complet Unisson : ingestion → Bronze → Silver → Gold (dbt) → identité → segmentation → vues 360",
+  "max_concurrent_runs": 1,
+  "parameters": [
+    {
+      "name": "batch_id",
+      "default": "2026-09-16"
+    }
+  ],
+  "tags": {
+    "projet": "unisson"
+  },
+  "tasks": [
+    {
+      "task_key": "ingestion",
+      "existing_cluster_id": "__CLUSTER_ID__",
+      "notebook_task": {
+        "notebook_path": "/Users/__USER__/unisson/ingestion/download_airbnb_sources",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "batch_id": "{{job.parameters.batch_id}}"
+        }
+      },
+      "timeout_seconds": 3600
+    },
+    {
+      "task_key": "bronze",
+      "existing_cluster_id": "__CLUSTER_ID__",
+      "notebook_task": {
+        "notebook_path": "/Users/__USER__/unisson/bronze/load_raw_files",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "batch_id": "{{job.parameters.batch_id}}"
+        }
+      },
+      "timeout_seconds": 3600,
+      "depends_on": [
+        {
+          "task_key": "ingestion"
+        }
+      ]
+    },
+    {
+      "task_key": "silver_listings",
+      "existing_cluster_id": "__CLUSTER_ID__",
+      "notebook_task": {
+        "notebook_path": "/Users/__USER__/unisson/silver/clean_listings",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "batch_id": "{{job.parameters.batch_id}}"
+        }
+      },
+      "timeout_seconds": 3600,
+      "depends_on": [
+        {
+          "task_key": "bronze"
+        }
+      ]
+    },
+    {
+      "task_key": "silver_reviews",
+      "existing_cluster_id": "__CLUSTER_ID__",
+      "notebook_task": {
+        "notebook_path": "/Users/__USER__/unisson/silver/clean_reviews",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "batch_id": "{{job.parameters.batch_id}}"
+        }
+      },
+      "timeout_seconds": 3600,
+      "depends_on": [
+        {
+          "task_key": "bronze"
+        }
+      ]
+    },
+    {
+      "task_key": "silver_neighbourhoods",
+      "existing_cluster_id": "__CLUSTER_ID__",
+      "notebook_task": {
+        "notebook_path": "/Users/__USER__/unisson/silver/clean_neighbourhoods",
+        "source": "WORKSPACE",
+        "base_parameters": {
+          "batch_id": "{{job.parameters.batch_id}}"
+        }
+      },
+      "timeout_seconds": 3600,
+      "depends_on": [
+        {
+          "task_key": "bronze"
+        }
+      ]
+    },
+    {
+      "task_key": "gold_dbt",
+      "existing_cluster_id": "__CLUSTER_ID__",
+      "notebook_task": {
+        "notebook_path": "/Users/__USER__/unisson/gold/run_dbt",
+        "source": "WORKSPACE"
+      },
+      "timeout_seconds": 3600,
+      "depends_on": [
+        {
+          "task_key": "silver_listings"
+        },
+        {
+          "task_key": "silver_reviews"
+        },
+        {
+          "task_key": "silver_neighbourhoods"
+        }
+      ]
+    },
+    {
+      "task_key": "identity",
+      "existing_cluster_id": "__CLUSTER_ID__",
+      "notebook_task": {
+        "notebook_path": "/Users/__USER__/unisson/identity/resolve_host_identity",
+        "source": "WORKSPACE"
+      },
+      "timeout_seconds": 3600,
+      "depends_on": [
+        {
+          "task_key": "gold_dbt"
+        }
+      ]
+    },
+    {
+      "task_key": "segment_hosts",
+      "existing_cluster_id": "__CLUSTER_ID__",
+      "notebook_task": {
+        "notebook_path": "/Users/__USER__/unisson/segmentation/segment_hosts_kmeans",
+        "source": "WORKSPACE"
+      },
+      "timeout_seconds": 3600,
+      "depends_on": [
+        {
+          "task_key": "identity"
+        }
+      ]
+    },
+    {
+      "task_key": "segment_guests",
+      "existing_cluster_id": "__CLUSTER_ID__",
+      "notebook_task": {
+        "notebook_path": "/Users/__USER__/unisson/segmentation/segment_guests_rfm",
+        "source": "WORKSPACE"
+      },
+      "timeout_seconds": 3600,
+      "depends_on": [
+        {
+          "task_key": "gold_dbt"
+        }
+      ]
+    },
+    {
+      "task_key": "customer_360",
+      "existing_cluster_id": "__CLUSTER_ID__",
+      "notebook_task": {
+        "notebook_path": "/Users/__USER__/unisson/segmentation/build_customer_360",
+        "source": "WORKSPACE"
+      },
+      "timeout_seconds": 3600,
+      "depends_on": [
+        {
+          "task_key": "segment_hosts"
+        },
+        {
+          "task_key": "segment_guests"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1491 @@
+{
+  "datasets": [
+    {
+      "name": "listings",
+      "displayName": "Annonces enrichies",
+      "queryLines": [
+        "SELECT\n",
+        "  f.listing_id,\n",
+        "  f.neighbourhood                                AS arrondissement,\n",
+        "  h.segment_name                                 AS segment,\n",
+        "  CASE f.room_type WHEN 'Entire home/apt' THEN 'Logement entier' WHEN 'Private room' THEN 'Chambre privée'\n",
+        "                   WHEN 'Shared room' THEN 'Chambre partagée' ELSE 'Chambre d''hôtel' END AS type_logement,\n",
+        "  f.price                                        AS prix,\n",
+        "  f.availability_365                             AS dispo_jours,\n",
+        "  CASE WHEN f.has_license THEN 100 ELSE 0 END    AS licence_pct,\n",
+        "  CASE WHEN h.is_professional THEN 100 ELSE 0 END AS pro_pct,\n",
+        "  h.operator_id,\n",
+        "  op.host_name                                   AS operateur,\n",
+        "  h.nb_accounts                                  AS comptes\n",
+        "FROM unisson.gold.fact_listing f\n",
+        "JOIN unisson.gold.host_360 h USING (host_id)\n",
+        "LEFT JOIN unisson.gold.dim_host op ON op.host_id = h.operator_id\n"
+      ]
+    },
+    {
+      "name": "pro_trend",
+      "displayName": "Tendance des séjours chez un pro",
+      "queryLines": [
+        "SELECT\n",
+        "  YEAR(r.review_date)                                              AS annee,\n",
+        "  COUNT(*)                                                         AS sejours,\n",
+        "  ROUND(100 * AVG(CASE WHEN h.is_professional THEN 1 ELSE 0 END), 1) AS pct_sejours_pro\n",
+        "FROM unisson.gold.fact_review r\n",
+        "JOIN unisson.gold.host_360 h USING (host_id)\n",
+        "WHERE r.review_date >= '2015-01-01'\n",
+        "GROUP BY YEAR(r.review_date)\n"
+      ]
+    },
+    {
+      "name": "guest_segments",
+      "displayName": "Segments voyageurs",
+      "queryLines": [
+        "SELECT\n",
+        "  segment_name                                   AS segment,\n",
+        "  COUNT(*)                                       AS voyageurs,\n",
+        "  ROUND(100 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS pct_voyageurs,\n",
+        "  ROUND(AVG(nb_reviews), 2)                      AS sejours_moyens,\n",
+        "  ROUND(100 * AVG(pct_stays_with_pro), 1)        AS pct_sejours_pro\n",
+        "FROM unisson.gold.guest_360\n",
+        "GROUP BY segment_name\n"
+      ]
+    },
+    {
+      "name": "guest_kpis",
+      "displayName": "Chiffres voyageurs",
+      "queryLines": [
+        "SELECT\n",
+        "  COUNT(*)                                                         AS voyageurs,\n",
+        "  ROUND(100 * AVG(CASE WHEN nb_reviews = 1 THEN 1 ELSE 0 END), 1)  AS pct_un_seul_sejour,\n",
+        "  ROUND(100 * AVG(CASE WHEN segment_name LIKE 'Fidèle%' THEN 1 ELSE 0 END), 1) AS pct_fideles\n",
+        "FROM unisson.gold.guest_360\n"
+      ]
+    },
+    {
+      "name": "new_guests",
+      "displayName": "Nouveaux voyageurs par an",
+      "queryLines": [
+        "SELECT YEAR(first_review_date) AS annee, COUNT(*) AS nouveaux_voyageurs\n",
+        "FROM unisson.gold.guest_360\n",
+        "WHERE first_review_date >= '2015-01-01'\n",
+        "GROUP BY YEAR(first_review_date)\n"
+      ]
+    },
+    {
+      "name": "identity_kpis",
+      "displayName": "Chiffres identité",
+      "queryLines": [
+        "SELECT\n",
+        "  COUNT(*)                                       AS comptes,\n",
+        "  COUNT(DISTINCT operator_id)                    AS operateurs,\n",
+        "  COUNT(*) - COUNT(DISTINCT operator_id)         AS comptes_fusionnes,\n",
+        "  COUNT(DISTINCT CASE WHEN nb_accounts > 1 THEN operator_id END) AS operateurs_multi_comptes\n",
+        "FROM unisson.gold.host_identity_map\n"
+      ]
+    },
+    {
+      "name": "identity_pairs",
+      "displayName": "Paires d'identité",
+      "queryLines": [
+        "SELECT\n",
+        "  CASE rule WHEN 'R_nom_proche' THEN 'Nom proche (Jaro-Winkler)' ELSE 'Photo identique' END AS regle,\n",
+        "  score,\n",
+        "  host_name_a                                    AS compte_a,\n",
+        "  host_name_b                                    AS compte_b,\n",
+        "  neighbourhood_a                                AS arrondissement,\n",
+        "  nb_listings_a + nb_listings_b                  AS annonces\n",
+        "FROM unisson.gold.identity_pairs\n"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "name": "vue_ensemble",
+      "displayName": "Vue d'ensemble",
+      "layout": [
+        {
+          "widget": {
+            "name": "texte_1",
+            "multilineTextboxSpec": {
+              "lines": [
+                "# Unisson · Airbnb Paris\n",
+                "Instantané du 16/09/2026"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filtre_2",
+            "queries": [
+              {
+                "name": "filtre_listings_arrondissement",
+                "query": {
+                  "datasetName": "listings",
+                  "fields": [
+                    {
+                      "name": "arrondissement",
+                      "expression": "`arrondissement`"
+                    },
+                    {
+                      "name": "arrondissement_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "arrondissement",
+                    "displayName": "Arrondissement",
+                    "queryName": "filtre_listings_arrondissement"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Arrondissement"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filtre_3",
+            "queries": [
+              {
+                "name": "filtre_listings_segment",
+                "query": {
+                  "datasetName": "listings",
+                  "fields": [
+                    {
+                      "name": "segment",
+                      "expression": "`segment`"
+                    },
+                    {
+                      "name": "segment_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "segment",
+                    "displayName": "Segment d'hôte",
+                    "queryName": "filtre_listings_segment"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Segment d'hôte"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_4",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "listings",
+                  "fields": [
+                    {
+                      "name": "count(*)",
+                      "expression": "COUNT(`*`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count(*)",
+                  "displayName": "Annonces"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Annonces"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_5",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "listings",
+                  "fields": [
+                    {
+                      "name": "count_distinct(operator_id)",
+                      "expression": "COUNT(DISTINCT `operator_id`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "count_distinct(operator_id)",
+                  "displayName": "Opérateurs"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Opérateurs"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 4,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_6",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "listings",
+                  "fields": [
+                    {
+                      "name": "avg(pro_pct)",
+                      "expression": "AVG(`pro_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "avg(pro_pct)",
+                  "displayName": "% d'annonces pro"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "% d'annonces pro"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 4,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "barres_7",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "listings",
+                  "fields": [
+                    {
+                      "name": "arrondissement",
+                      "expression": "`arrondissement`"
+                    },
+                    {
+                      "name": "avg(pro_pct)",
+                      "expression": "AVG(`pro_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "avg(pro_pct)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "% d'annonces pro"
+                },
+                "y": {
+                  "fieldName": "arrondissement",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reverse"
+                    }
+                  },
+                  "displayName": "Arrondissement"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Pros par arrondissement",
+                "showDescription": true,
+                "description": "Part des annonces gérées par un professionnel"
+              },
+              "mark": {
+                "colors": [
+                  "#2F6DB5"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 7,
+            "width": 3,
+            "height": 11
+          }
+        },
+        {
+          "widget": {
+            "name": "courbe_8",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "pro_trend",
+                  "fields": [
+                    {
+                      "name": "annee",
+                      "expression": "`annee`"
+                    },
+                    {
+                      "name": "pct_sejours_pro",
+                      "expression": "`pct_sejours_pro`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "line",
+              "encodings": {
+                "x": {
+                  "fieldName": "annee",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  },
+                  "displayName": "Année"
+                },
+                "y": {
+                  "fieldName": "pct_sejours_pro",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "% des séjours chez un pro"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Séjours chez un pro",
+                "showDescription": true,
+                "description": "Par année (2026 : janvier à septembre)"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 7,
+            "width": 3,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "camembert_9",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "listings",
+                  "fields": [
+                    {
+                      "name": "segment",
+                      "expression": "`segment`"
+                    },
+                    {
+                      "name": "count(*)",
+                      "expression": "COUNT(`*`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "pie",
+              "encodings": {
+                "angle": {
+                  "fieldName": "count(*)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Annonces"
+                },
+                "color": {
+                  "fieldName": "segment",
+                  "scale": {
+                    "type": "categorical"
+                  },
+                  "displayName": "Segment"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Annonces par segment"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 13,
+            "width": 3,
+            "height": 5
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    },
+    {
+      "name": "hotes",
+      "displayName": "Hôtes & opérateurs",
+      "layout": [
+        {
+          "widget": {
+            "name": "texte_10",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Hôtes & opérateurs\n",
+                "Pros : règle métier · particuliers : KMeans (k = 3)"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filtre_11",
+            "queries": [
+              {
+                "name": "filtre_listings_arrondissement",
+                "query": {
+                  "datasetName": "listings",
+                  "fields": [
+                    {
+                      "name": "arrondissement",
+                      "expression": "`arrondissement`"
+                    },
+                    {
+                      "name": "arrondissement_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "arrondissement",
+                    "displayName": "Arrondissement",
+                    "queryName": "filtre_listings_arrondissement"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Arrondissement"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "filtre_12",
+            "queries": [
+              {
+                "name": "filtre_listings_segment",
+                "query": {
+                  "datasetName": "listings",
+                  "fields": [
+                    {
+                      "name": "segment",
+                      "expression": "`segment`"
+                    },
+                    {
+                      "name": "segment_associativity",
+                      "expression": "COUNT_IF(`associative_filter_predicate_group`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "filter-multi-select",
+              "encodings": {
+                "fields": [
+                  {
+                    "fieldName": "segment",
+                    "displayName": "Segment d'hôte",
+                    "queryName": "filtre_listings_segment"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Segment d'hôte"
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 2,
+            "width": 3,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "tableau_13",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "listings",
+                  "fields": [
+                    {
+                      "name": "operateur",
+                      "expression": "`operateur`"
+                    },
+                    {
+                      "name": "count(*)",
+                      "expression": "COUNT(`*`)"
+                    },
+                    {
+                      "name": "max(comptes)",
+                      "expression": "MAX(`comptes`)"
+                    },
+                    {
+                      "name": "avg(prix)",
+                      "expression": "AVG(`prix`)"
+                    },
+                    {
+                      "name": "avg(licence_pct)",
+                      "expression": "AVG(`licence_pct`)"
+                    },
+                    {
+                      "name": "avg(dispo_jours)",
+                      "expression": "AVG(`dispo_jours`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "operateur",
+                    "displayName": "Opérateur"
+                  },
+                  {
+                    "fieldName": "count(*)",
+                    "displayName": "Annonces"
+                  },
+                  {
+                    "fieldName": "max(comptes)",
+                    "displayName": "Comptes Airbnb"
+                  },
+                  {
+                    "fieldName": "avg(prix)",
+                    "displayName": "Prix moyen (€)"
+                  },
+                  {
+                    "fieldName": "avg(licence_pct)",
+                    "displayName": "% déclarées"
+                  },
+                  {
+                    "fieldName": "avg(dispo_jours)",
+                    "displayName": "Jours dispo / an"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Opérateurs",
+                "showDescription": true,
+                "description": "Recherche par nom"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 4,
+            "width": 6,
+            "height": 9
+          }
+        },
+        {
+          "widget": {
+            "name": "barres_14",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "listings",
+                  "fields": [
+                    {
+                      "name": "segment",
+                      "expression": "`segment`"
+                    },
+                    {
+                      "name": "avg(prix)",
+                      "expression": "AVG(`prix`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "avg(prix)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Prix moyen (€)"
+                },
+                "y": {
+                  "fieldName": "segment",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reverse"
+                    }
+                  },
+                  "displayName": "Segment"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Prix moyen par segment"
+              },
+              "mark": {
+                "colors": [
+                  "#E07B39"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 13,
+            "width": 2,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "barres_15",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "listings",
+                  "fields": [
+                    {
+                      "name": "segment",
+                      "expression": "`segment`"
+                    },
+                    {
+                      "name": "avg(licence_pct)",
+                      "expression": "AVG(`licence_pct`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "avg(licence_pct)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "% déclarées en mairie"
+                },
+                "y": {
+                  "fieldName": "segment",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reverse"
+                    }
+                  },
+                  "displayName": "Segment"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "% déclarées en mairie"
+              },
+              "mark": {
+                "colors": [
+                  "#0F8A6A"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 13,
+            "width": 2,
+            "height": 6
+          }
+        },
+        {
+          "widget": {
+            "name": "barres_16",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "listings",
+                  "fields": [
+                    {
+                      "name": "type_logement",
+                      "expression": "`type_logement`"
+                    },
+                    {
+                      "name": "count(*)",
+                      "expression": "COUNT(`*`)"
+                    }
+                  ],
+                  "disaggregated": false
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "count(*)",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Annonces"
+                },
+                "y": {
+                  "fieldName": "type_logement",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reverse"
+                    }
+                  },
+                  "displayName": "Type"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Types de logement"
+              },
+              "mark": {
+                "colors": [
+                  "#2F6DB5"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 13,
+            "width": 2,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    },
+    {
+      "name": "voyageurs",
+      "displayName": "Voyageurs",
+      "layout": [
+        {
+          "widget": {
+            "name": "texte_17",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Voyageurs\n",
+                "Segmentation RFM : récence et fréquence des séjours"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_18",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "guest_kpis",
+                  "fields": [
+                    {
+                      "name": "voyageurs",
+                      "expression": "`voyageurs`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "voyageurs",
+                  "displayName": "Voyageurs"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Voyageurs"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_19",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "guest_kpis",
+                  "fields": [
+                    {
+                      "name": "pct_un_seul_sejour",
+                      "expression": "`pct_un_seul_sejour`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "pct_un_seul_sejour",
+                  "displayName": "% un seul séjour"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "% un seul séjour"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_20",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "guest_kpis",
+                  "fields": [
+                    {
+                      "name": "pct_fideles",
+                      "expression": "`pct_fideles`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "pct_fideles",
+                  "displayName": "% de fidèles"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "% de fidèles"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "barres_21",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "guest_segments",
+                  "fields": [
+                    {
+                      "name": "segment",
+                      "expression": "`segment`"
+                    },
+                    {
+                      "name": "voyageurs",
+                      "expression": "`voyageurs`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "voyageurs",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Voyageurs"
+                },
+                "y": {
+                  "fieldName": "segment",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reverse"
+                    }
+                  },
+                  "displayName": "Segment"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Segments RFM"
+              },
+              "mark": {
+                "colors": [
+                  "#E07B39"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "barres_22",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "guest_segments",
+                  "fields": [
+                    {
+                      "name": "segment",
+                      "expression": "`segment`"
+                    },
+                    {
+                      "name": "pct_sejours_pro",
+                      "expression": "`pct_sejours_pro`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "pct_sejours_pro",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "% des séjours chez un pro"
+                },
+                "y": {
+                  "fieldName": "segment",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "x-reverse"
+                    }
+                  },
+                  "displayName": "Segment"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Séjours chez un pro"
+              },
+              "mark": {
+                "colors": [
+                  "#2F6DB5"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 3,
+            "y": 5,
+            "width": 3,
+            "height": 7
+          }
+        },
+        {
+          "widget": {
+            "name": "colonnes_23",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "new_guests",
+                  "fields": [
+                    {
+                      "name": "annee",
+                      "expression": "`annee`"
+                    },
+                    {
+                      "name": "nouveaux_voyageurs",
+                      "expression": "`nouveaux_voyageurs`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 3,
+              "widgetType": "bar",
+              "encodings": {
+                "x": {
+                  "fieldName": "annee",
+                  "scale": {
+                    "type": "categorical",
+                    "sort": {
+                      "by": "natural-order"
+                    }
+                  },
+                  "displayName": "Année"
+                },
+                "y": {
+                  "fieldName": "nouveaux_voyageurs",
+                  "scale": {
+                    "type": "quantitative"
+                  },
+                  "displayName": "Nouveaux voyageurs"
+                },
+                "label": {
+                  "show": true
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Nouveaux voyageurs par an"
+              },
+              "mark": {
+                "colors": [
+                  "#6B4FBB"
+                ]
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 12,
+            "width": 6,
+            "height": 6
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    },
+    {
+      "name": "identite",
+      "displayName": "Résolution d'identité",
+      "layout": [
+        {
+          "widget": {
+            "name": "texte_24",
+            "multilineTextboxSpec": {
+              "lines": [
+                "## Résolution d'identité\n",
+                "Plusieurs comptes Airbnb → un seul opérateur"
+              ]
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 0,
+            "width": 6,
+            "height": 2
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_25",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "identity_kpis",
+                  "fields": [
+                    {
+                      "name": "comptes",
+                      "expression": "`comptes`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "comptes",
+                  "displayName": "Comptes hôtes"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Comptes hôtes"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_26",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "identity_kpis",
+                  "fields": [
+                    {
+                      "name": "operateurs",
+                      "expression": "`operateurs`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "operateurs",
+                  "displayName": "Opérateurs réels"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Opérateurs réels"
+              }
+            }
+          },
+          "position": {
+            "x": 2,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "kpi_27",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "identity_kpis",
+                  "fields": [
+                    {
+                      "name": "comptes_fusionnes",
+                      "expression": "`comptes_fusionnes`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "counter",
+              "encodings": {
+                "value": {
+                  "fieldName": "comptes_fusionnes",
+                  "displayName": "Comptes regroupés"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Comptes regroupés"
+              }
+            }
+          },
+          "position": {
+            "x": 4,
+            "y": 2,
+            "width": 2,
+            "height": 3
+          }
+        },
+        {
+          "widget": {
+            "name": "tableau_28",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "identity_pairs",
+                  "fields": [
+                    {
+                      "name": "regle",
+                      "expression": "`regle`"
+                    },
+                    {
+                      "name": "score",
+                      "expression": "`score`"
+                    },
+                    {
+                      "name": "compte_a",
+                      "expression": "`compte_a`"
+                    },
+                    {
+                      "name": "compte_b",
+                      "expression": "`compte_b`"
+                    },
+                    {
+                      "name": "arrondissement",
+                      "expression": "`arrondissement`"
+                    },
+                    {
+                      "name": "annonces",
+                      "expression": "`annonces`"
+                    }
+                  ],
+                  "disaggregated": true
+                }
+              }
+            ],
+            "spec": {
+              "version": 2,
+              "widgetType": "table",
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "regle",
+                    "displayName": "Règle"
+                  },
+                  {
+                    "fieldName": "score",
+                    "displayName": "Score"
+                  },
+                  {
+                    "fieldName": "compte_a",
+                    "displayName": "Compte A"
+                  },
+                  {
+                    "fieldName": "compte_b",
+                    "displayName": "Compte B"
+                  },
+                  {
+                    "fieldName": "arrondissement",
+                    "displayName": "Arrondissement"
+                  },
+                  {
+                    "fieldName": "annonces",
+                    "displayName": "Annonces (A + B)"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Liens entre comptes",
+                "showDescription": true,
+                "description": "Règle et score de chaque lien"
+              }
+            }
+          },
+          "position": {
+            "x": 0,
+            "y": 5,
+            "width": 6,
+            "height": 9
+          }
+        }
+      ],
+      "pageType": "PAGE_TYPE_CANVAS"
+    }
+  ]
+}

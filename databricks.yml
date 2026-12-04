@@ -1,0 +1,128 @@
+# Bundle Databricks : tout ce qui vit dans le workspace, décrit dans un seul fichier.
+# `databricks bundle deploy` envoie les notebooks et le projet dbt, puis crée OU met à jour
+# le workflow et le dashboard : jamais de doublon, contrairement aux scripts create_*.sh.
+#
+#   databricks bundle validate -t prod -p unisson   # vérifier la configuration
+#   databricks bundle deploy   -t prod -p unisson   # déployer
+#   databricks bundle run unisson_pipeline -t prod -p unisson
+bundle:
+  name: unisson
+
+# Seuls les notebooks et le projet dbt partent dans le workspace.
+sync:
+  paths:
+    - notebooks
+    - dbt
+  exclude:
+    - dbt/target
+    - dbt/logs
+    - dbt/.venv
+
+variables:
+  cluster_id:
+    description: Cluster mono-nœud créé par Terraform
+    lookup:
+      cluster: cl-unisson
+  warehouse_id:
+    description: SQL Warehouse serverless utilisé par le dashboard
+    lookup:
+      warehouse: Serverless Starter Warehouse
+
+resources:
+  jobs:
+    unisson_pipeline:
+      name: unisson-pipeline
+      description: "Pipeline complet Unisson : ingestion → Bronze → Silver → Gold (dbt) → identité → segmentation → vues 360"
+      max_concurrent_runs: 1
+      tags:
+        projet: unisson
+      parameters:
+        - name: batch_id
+          default: "2026-09-16"
+        - name: dbt_dir
+          default: ${workspace.file_path}/dbt
+      tasks:
+        - task_key: ingestion
+          existing_cluster_id: ${var.cluster_id}
+          notebook_task:
+            notebook_path: ./notebooks/ingestion/download_airbnb_sources.ipynb
+            base_parameters: { batch_id: "{{job.parameters.batch_id}}" }
+          timeout_seconds: 3600
+        - task_key: bronze
+          depends_on: [{ task_key: ingestion }]
+          existing_cluster_id: ${var.cluster_id}
+          notebook_task:
+            notebook_path: ./notebooks/bronze/load_raw_files.ipynb
+            base_parameters: { batch_id: "{{job.parameters.batch_id}}" }
+          timeout_seconds: 3600
+        - task_key: silver_listings
+          depends_on: [{ task_key: bronze }]
+          existing_cluster_id: ${var.cluster_id}
+          notebook_task:
+            notebook_path: ./notebooks/silver/clean_listings.ipynb
+            base_parameters: { batch_id: "{{job.parameters.batch_id}}" }
+          timeout_seconds: 3600
+        - task_key: silver_reviews
+          depends_on: [{ task_key: bronze }]
+          existing_cluster_id: ${var.cluster_id}
+          notebook_task:
+            notebook_path: ./notebooks/silver/clean_reviews.ipynb
+            base_parameters: { batch_id: "{{job.parameters.batch_id}}" }
+          timeout_seconds: 3600
+        - task_key: silver_neighbourhoods
+          depends_on: [{ task_key: bronze }]
+          existing_cluster_id: ${var.cluster_id}
+          notebook_task:
+            notebook_path: ./notebooks/silver/clean_neighbourhoods.ipynb
+            base_parameters: { batch_id: "{{job.parameters.batch_id}}" }
+          timeout_seconds: 3600
+        - task_key: gold_dbt
+          depends_on:
+            - { task_key: silver_listings }
+            - { task_key: silver_reviews }
+            - { task_key: silver_neighbourhoods }
+          existing_cluster_id: ${var.cluster_id}
+          notebook_task:
+            notebook_path: ./notebooks/gold/run_dbt.ipynb
+            base_parameters: { dbt_dir: "{{job.parameters.dbt_dir}}" }
+          timeout_seconds: 3600
+        - task_key: identity
+          depends_on: [{ task_key: gold_dbt }]
+          existing_cluster_id: ${var.cluster_id}
+          notebook_task:
+            notebook_path: ./notebooks/identity/resolve_host_identity.ipynb
+          timeout_seconds: 3600
+        - task_key: segment_hosts
+          depends_on: [{ task_key: identity }]
+          existing_cluster_id: ${var.cluster_id}
+          notebook_task:
+            notebook_path: ./notebooks/segmentation/segment_hosts_kmeans.ipynb
+          timeout_seconds: 3600
+        - task_key: segment_guests
+          depends_on: [{ task_key: gold_dbt }]
+          existing_cluster_id: ${var.cluster_id}
+          notebook_task:
+            notebook_path: ./notebooks/segmentation/segment_guests_rfm.ipynb
+          timeout_seconds: 3600
+        - task_key: customer_360
+          depends_on:
+            - { task_key: segment_hosts }
+            - { task_key: segment_guests }
+          existing_cluster_id: ${var.cluster_id}
+          notebook_task:
+            notebook_path: ./notebooks/segmentation/build_customer_360.ipynb
+          timeout_seconds: 3600
+
+  dashboards:
+    unisson:
+      display_name: "Unisson · Airbnb Paris"
+      file_path: ./dashboards/unisson.lvdash.json
+      warehouse_id: ${var.warehouse_id}
+      embed_credentials: true
+
+targets:
+  prod:
+    mode: production
+    default: true
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/${bundle.target}

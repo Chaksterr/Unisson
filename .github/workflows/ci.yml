@@ -1,0 +1,51 @@
+# Intégration continue : à chaque push et pull request, vérifier que le code est valide.
+# Aucun accès à Azure ni à Databricks : uniquement des vérifications statiques (gratuites, rapides).
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  terraform:
+    name: Terraform (format + validation)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: terraform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false
+      - run: terraform validate
+
+  notebooks:
+    name: Notebooks (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uvx ruff check notebooks
+      - name: Workflow JSON valide
+        run: jq empty workflows/unisson_pipeline.json
+
+  dbt:
+    name: dbt (parse)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dbt
+    env:
+      DATABRICKS_TOKEN: ci-placeholder   # dbt parse ne se connecte pas : un faux jeton suffit
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - name: Profil factice
+        run: |
+          mkdir -p ci-profile
+          sed -e 's/adb-XXXXXXXXXXXX.XX.azuredatabricks.net/ci.azuredatabricks.net/' \
+              -e 's#sql/protocolv1/o/XXXXXXXX/XXXX-XXXXXX-XXXXXXXX#sql/protocolv1/o/0/0#' \
+              profiles.yml.example > ci-profile/profiles.yml
+      - run: uv run dbt parse --profiles-dir ci-profile

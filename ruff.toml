@@ -1,0 +1,8 @@
+# Lint des notebooks Databricks (lancé par la CI)
+target-version = "py312"
+line-length = 130
+builtins = ["spark", "dbutils", "display", "displayHTML"]   # objets fournis par Databricks
+
+[lint]
+select = ["E", "F", "W", "I"]
+ignore = ["E501"]

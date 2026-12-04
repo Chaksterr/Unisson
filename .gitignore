@@ -1,7 +1,20 @@
 # ---------------------------------------------------------------
-# Terraform : état, plugins et valeurs personnelles (JAMAIS sur GitHub)
+# Secrets : JAMAIS sur GitHub
 # ---------------------------------------------------------------
-terraform/.terraform/
+.env
+.env.*
+*.token
+*.pem
+.databrickscfg
+profiles.yml
+*.tfvars
+!*.tfvars.example
+
+# ---------------------------------------------------------------
+# Terraform : état et plugins
+# (on GARDE .terraform.lock.hcl : il fige les versions des providers)
+# ---------------------------------------------------------------
+.terraform/
 *.tfstate
 *.tfstate.*
 .terraform.tfstate.lock.info
@@ -10,28 +23,28 @@ crash.log
 crash.*.log
 override.tf
 override.tf.json
-*.tfvars
-!*.tfvars.example
-# (on GARDE .terraform.lock.hcl : il fige les versions des providers)
 
 # ---------------------------------------------------------------
-# Databricks
+# Databricks (cache du bundle)
 # ---------------------------------------------------------------
 .databricks/
-.databrickscfg
 
 # ---------------------------------------------------------------
-# Python / Jupyter / dbt
+# Python / Jupyter / Ruff
 # ---------------------------------------------------------------
 .venv/
 __pycache__/
 *.pyc
 .ipynb_checkpoints/
+.ruff_cache/
+
+# ---------------------------------------------------------------
+# dbt : fichiers générés
+# ---------------------------------------------------------------
 dbt/target/
 dbt/logs/
 dbt/dbt_packages/
 dbt/.user.yml
-profiles.yml
 
 # ---------------------------------------------------------------
 # Données téléchargées en local (elles vivent dans ADLS)
@@ -40,17 +53,14 @@ data/
 *.csv.gz
 
 # ---------------------------------------------------------------
-# Documentation personnelle (révision, entretien) : reste en local
+# Notes personnelles : restent en local
 # ---------------------------------------------------------------
 docs/
+TODO.md
 
 # ---------------------------------------------------------------
-# Secrets et fichiers système
+# Système et éditeurs
 # ---------------------------------------------------------------
-.env
-.env.*
-*.token
-*.pem
 .DS_Store
 .vscode/
 .idea/
