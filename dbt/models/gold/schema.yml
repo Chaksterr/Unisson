@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: fact_listing
+    description: Une ligne par annonce (dernier instantané)
+    columns:
+      - name: listing_id
+        tests: [unique, not_null]
+      - name: host_id
+        tests:
+          - not_null
+          - relationships:
+              arguments: { to: "ref('dim_host')", field: host_id }
+      - name: neighbourhood
+        tests:
+          - relationships:
+              arguments: { to: "ref('dim_neighbourhood')", field: neighbourhood }
+
+  - name: dim_host
+    description: Une ligne par compte hôte
+    columns:
+      - name: host_id
+        tests: [unique, not_null]
+
+  - name: dim_neighbourhood
+    description: Une ligne par arrondissement
+    columns:
+      - name: neighbourhood
+        tests: [unique, not_null]
+
+  - name: fact_review
+    description: Une ligne par avis (sans données personnelles)
+    columns:
+      - name: review_id
+        tests: [unique, not_null]
+      - name: reviewer_id
+        tests:
+          - not_null
+          - relationships:
+              arguments: { to: "ref('dim_guest')", field: reviewer_id }
+
+  - name: dim_guest
+    description: Une ligne par voyageur, variables RFM
+    columns:
+      - name: reviewer_id
+        tests: [unique, not_null]

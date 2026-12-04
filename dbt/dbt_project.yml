@@ -1,0 +1,14 @@
+name: unisson
+version: "1.0.0"
+profile: unisson
+
+model-paths: ["models"]
+target-path: target
+clean-targets: [target, dbt_packages]
+
+models:
+  unisson:
+    gold:
+      +schema: gold
+      +materialized: table
+      +file_format: delta

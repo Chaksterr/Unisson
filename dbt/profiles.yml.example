@@ -1,0 +1,12 @@
+# À copier dans ~/.dbt/profiles.yml (ne jamais committer le vrai fichier)
+unisson:
+  target: dev
+  outputs:
+    dev:
+      type: databricks
+      host: adb-XXXXXXXXXXXX.XX.azuredatabricks.net   # URL du workspace, sans https://
+      http_path: sql/protocolv1/o/XXXXXXXX/XXXX-XXXXXX-XXXXXXXX  # Compute → cl-unisson → Advanced → JDBC/ODBC
+      token: "{{ env_var('DATABRICKS_TOKEN') }}"
+      catalog: unisson
+      schema: gold
+      threads: 2

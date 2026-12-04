@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: silver
+    database: unisson
+    schema: silver
+    tables:
+      - name: listings
+        description: Annonces valides (typées, dédoublonnées, règles R1 à R5)
+      - name: reviews
+        description: Avis sans nom ni commentaire (RGPD)
+      - name: neighbourhoods
+        description: Les 20 arrondissements de Paris

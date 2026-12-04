@@ -42,10 +42,10 @@
 - [x] **1.9** Noter dans le README : volumes, taux de rejet
 
 ## Jour 2 : modèle client (dbt → couche Gold)
-- [ ] **2.1** Installer `dbt-databricks` avec uv (Python 3.12)
-- [ ] **2.2** Connecter dbt au cluster (`profiles.yml`, jeton en variable d'environnement) → `dbt debug`
-- [ ] **2.3** Modèles `dim_host`, `dim_guest`, `dim_neighbourhood`, `fact_listing`, `fact_review` dans `unisson.gold`
-- [ ] **2.4** Tests `unique`, `not_null`, `relationships` → `dbt build` au vert
+- [x] **2.1** Installer `dbt-databricks` avec uv (Python 3.12)
+- [x] **2.2** Connecter dbt au cluster (`profiles.yml`, jeton en variable d'environnement) → `dbt debug`
+- [x] **2.3** Modèles `dim_host`, `dim_guest`, `dim_neighbourhood`, `fact_listing`, `fact_review` dans `unisson.gold`
+- [x] **2.4** Tests `unique`, `not_null`, `relationships` → `dbt build` au vert
 - [ ] **2.5** `dbt docs generate` → capture du graphe de lignage
 - [ ] **2.6** Routine É-V-R-S-N + commit `feat(gold): modèle client dbt`
 
@@ -74,6 +74,28 @@
 - [ ] **5.6** **CI** : `.github/workflows/ci.yml` (à chaque push) → `terraform fmt -check` + `validate`, `ruff` sur les notebooks, `dbt parse` ; badge dans le README
 - [ ] **5.7** README final : résultats, captures, vidéo de démo de 2 min → commit + push
 - [ ] **5.8** Rapatrier les notebooks (`export-dir`), puis `terraform destroy` → vérifier le lendemain que la consommation ne bouge plus
+
+## 📸 Captures d'écran pour le README
+> À ranger dans `assets/captures/`, nommées `NN-sujet.png`. Masquer l'e-mail, les jetons et l'ID d'abonnement avant d'enregistrer.
+
+| # | Fichier | Quoi capturer | Quand |
+|---|---|---|---|
+| [ ] | `01-azure-ressources.png` | Portail Azure → `rg-unisson` : la liste des ressources créées par Terraform | Jour 1 (maintenant) |
+| [ ] | `02-catalogue-unity.png` | Databricks → **Catalog** → `unisson` déplié : schémas bronze / silver / gold + tables | Jour 1 (maintenant) |
+| [ ] | `03-silver-quarantaine.png` | Résultat de `SELECT _rule_violated, COUNT(*) …` sur la quarantaine | Jour 1 (maintenant) |
+| [ ] | `04-contrainte-check.png` | L'`INSERT` avec prix négatif **refusé** par la contrainte CHECK | Jour 1 (maintenant) |
+| [ ] | `05-delta-historique.png` | `DESCRIBE HISTORY unisson.silver.listings` | Jour 1 (maintenant) |
+| [ ] | `06-dbt-build.png` | Terminal : `dbt build` tout au vert (PASS) | Jour 2 |
+| [ ] | `07-dbt-lignage.png` | `dbt docs serve` → graphe de lignage Silver → Gold | Jour 2 |
+| [ ] | `08-identite-paires.png` | Extrait de `gold.identity_pairs` (paires + raison) | Jour 3 |
+| [ ] | `09-mlflow-silhouette.png` | MLflow : les runs k = 3, 4, 5 comparés (silhouette) | Jour 4 |
+| [ ] | `10-segments-hotes.png` | Graphique des segments d'hôtes | Jour 4 |
+| [ ] | `11-assistant-question.png` | L'assistant répond à une question en français + graphique | Jour 5 |
+| [ ] | `12-assistant-refus.png` | La question piège **refusée** par le garde-fou | Jour 5 |
+| [ ] | `13-dashboard.png` | Le dashboard Databricks complet | Jour 5 |
+| [ ] | `14-workflow.png` | Le Workflow Databricks : toutes les tâches au vert | Jour 5 |
+| [ ] | `15-ci-github.png` | GitHub Actions : la CI au vert | Jour 5 |
+| [ ] | `16-cout-azure.png` | Azure → Cost Management : coût total sous les 15 $ | Fin |
 
 ## Après les 5 jours (option)
 - [ ] **Embeddings** pour la résolution d'identité : `host_about` + similarité cosinus (3ᵉ méthode citée par l'offre)
