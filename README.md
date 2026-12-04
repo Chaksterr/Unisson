@@ -151,6 +151,23 @@ cd terraform && terraform destroy
 | Voyageurs distincts | 2 184 218 |
 | Arrondissements | 20 |
 
+### Résolution d'identité (`identity/resolve_host_identity`)
+
+**54 469 comptes hôtes → 54 445 opérateurs** : 41 comptes regroupés en 17 opérateurs (ex. *Urban Flat* : 6 comptes, ~100 annonces).
+Sur 10 paires tirées au hasard, **8 à 9 justes** (jugement sur les noms, à confirmer en ouvrant les profils).
+
+Les règles ont été resserrées en 3 itérations, en mesurant à chaque fois la précision sur un échantillon :
+
+| Version | Comptes fusionnés | Précision (échantillon) | Erreur trouvée → correction |
+|---|---|---|---|
+| v1 | 2 741 | ≈ 2/20 | Un avatar générique reliait 172 comptes ; « Anne-Laure » comptait pour 2 mots → photo partagée par ≤ 10 comptes, trait d'union = 1 mot, seuil 0,95 |
+| v2 | 486 | ≈ 7/20 | Avatars à initiale (« Dalida » / « Dalila ») ; « Mohamed Ali » ≈ « Mohamed Khalil » (bonus de préfixe) → photo ignorée si partagée par des prénoms différents, dernier mot ≥ 0,90 |
+| v3 | 24 | ≈ 8-9/10 | — |
+
+**Choix assumé : la précision avant le rappel.** Fusionner à tort deux hôtes fausse toute l'analyse ; en manquer un ne fait que sous-estimer.
+Constat : sur Inside Airbnb, **la photo de profil n'identifie personne** (les photos partagées sont des avatars générés).
+Pour augmenter le rappel : Splink (Fellegi-Sunter, poids appris), embeddings de `host_about`, proximité des `host_id` (comptes créés le même jour).
+
 ## Données
 
 [Inside Airbnb](https://insideairbnb.com/get-the-data/), Paris, licence **CC BY 4.0**.

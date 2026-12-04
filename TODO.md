@@ -32,7 +32,7 @@
 
 ## Jour 1 : infrastructure + Bronze + Silver
 - [x] **1.1** `az login`, noter le `subscription_id`, enregistrer `Microsoft.Databricks`
-- [x] **1.2** Écrire `infra/main.tf` : groupe de ressources, workspace **Premium** (Trial refusé), budget 15 $, cluster Single node avec arrêt après 20 min, **mon propre ADLS** + catalogue `unisson` (bronze, silver, gold, volume raw)
+- [x] **1.2** Écrire `terraform/main.tf` : groupe de ressources, workspace **Premium** (Trial refusé), budget 15 $, cluster Single node avec arrêt après 20 min, **mon propre ADLS** + catalogue `unisson` (bronze, silver, gold, volume raw)
 - [x] **1.3** `terraform init`, `plan`, `apply` (17 ressources). Vérifier le workspace et le cluster
 - [x] **1.4** Notebook `ingestion/download_airbnb_sources` : fichiers Paris du 16/09/2026 dans le Volume + manifeste sha256
 - [x] **1.5** Notebook `bronze/load_raw_files` : tout en texte, `_source_file`, `_source_sha256`, `_ingested_at`, `_batch_id`, `replaceWhere`
@@ -46,15 +46,15 @@
 - [x] **2.2** Connecter dbt au cluster (`profiles.yml`, jeton en variable d'environnement) → `dbt debug`
 - [x] **2.3** Modèles `dim_host`, `dim_guest`, `dim_neighbourhood`, `fact_listing`, `fact_review` dans `unisson.gold`
 - [x] **2.4** Tests `unique`, `not_null`, `relationships` → `dbt build` au vert
-- [ ] **2.5** `dbt docs generate` → capture du graphe de lignage
+- [x] **2.5** `dbt docs generate` → capture du graphe de lignage
 - [ ] **2.6** Routine É-V-R-S-N + commit `feat(gold): modèle client dbt`
 
 ## Jour 3 : résolution d'identité (règles + probabiliste)
-- [ ] **3.1** Notebook `identity/resolve_host_identity` : normaliser les noms + clé de blocage
-- [ ] **3.2** Règle exacte : même photo de profil (hors photos par défaut)
-- [ ] **3.3** Probabiliste : Jaro-Winkler ≥ 0,92 + au moins 2 mots + même arrondissement
-- [ ] **3.4** Regrouper les paires (composantes connexes) → `gold.host_identity_map` + `gold.identity_pairs` (avec la raison)
-- [ ] **3.5** Vérifier 20 paires à la main → noter dans le README « N comptes → M opérateurs, précision X/20 »
+- [x] **3.1** Notebook `identity/resolve_host_identity` : normaliser les noms + clé de blocage
+- [x] **3.2** Règle exacte : même photo de profil (hors photos par défaut)
+- [x] **3.3** Probabiliste : Jaro-Winkler ≥ 0,95 (+ dernier mot ≥ 0,90) + au moins 2 mots + nom rare + même arrondissement
+- [x] **3.4** Regrouper les paires (composantes connexes) → `gold.host_identity_map` + `gold.identity_pairs` (avec la raison)
+- [~] **3.5** Vérifier 20 paires à la main → noter dans le README « N comptes → M opérateurs, précision X/20 »
 - [ ] **3.6** Routine É-V-R-S-N + commit `feat(identity): …`
 
 ## Jour 4 : segmentation
@@ -86,7 +86,7 @@
 | [ ] | `04-contrainte-check.png` | L'`INSERT` avec prix négatif **refusé** par la contrainte CHECK | Jour 1 (maintenant) |
 | [ ] | `05-delta-historique.png` | `DESCRIBE HISTORY unisson.silver.listings` | Jour 1 (maintenant) |
 | [ ] | `06-dbt-build.png` | Terminal : `dbt build` tout au vert (PASS) | Jour 2 |
-| [ ] | `07-dbt-lignage.png` | `dbt docs serve` → graphe de lignage Silver → Gold | Jour 2 |
+| [x] | `07-dbt-lignage.png` | `dbt docs serve` → graphe de lignage Silver → Gold | Jour 2 |
 | [ ] | `08-identite-paires.png` | Extrait de `gold.identity_pairs` (paires + raison) | Jour 3 |
 | [ ] | `09-mlflow-silhouette.png` | MLflow : les runs k = 3, 4, 5 comparés (silhouette) | Jour 4 |
 | [ ] | `10-segments-hotes.png` | Graphique des segments d'hôtes | Jour 4 |
