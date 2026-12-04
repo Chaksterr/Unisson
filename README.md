@@ -38,7 +38,7 @@ et permet d'**interroger les données en français** avec un assistant IA.
 
 ```
 unisson/
-├── infra/                    Terraform (main.tf, variables.tf, outputs.tf)
+├── terraform/                Terraform (main.tf, variables.tf, outputs.tf)
 ├── notebooks/
 │   ├── ingestion/            download_airbnb_sources
 │   ├── bronze/               load_raw_files
@@ -83,7 +83,7 @@ az provider register --namespace Microsoft.Databricks
 ### 2. Créer l'infrastructure (Terraform)
 
 ```bash
-cd infra
+cd terraform
 cp terraform.tfvars.example terraform.tfvars    # puis remplir subscription_id et alert_email
 terraform init
 terraform validate
@@ -134,7 +134,7 @@ Après chaque session : **Compute → `cl-unisson` → Terminate** (sinon arrêt
 databricks workspace export-dir /Users/<ton-email>/unisson notebooks --overwrite -p unisson
 ```
 ```bash
-cd infra && terraform destroy
+cd terraform && terraform destroy
 ```
 
 ---

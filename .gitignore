@@ -1,7 +1,7 @@
 # ---------------------------------------------------------------
 # Terraform : état, plugins et valeurs personnelles (JAMAIS sur GitHub)
 # ---------------------------------------------------------------
-infra/.terraform/
+terraform/.terraform/
 *.tfstate
 *.tfstate.*
 .terraform.tfstate.lock.info

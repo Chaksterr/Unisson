@@ -1,6 +1,6 @@
 # =============================================================================
 # Unisson : infrastructure Azure + Databricks
-# Explication ligne par ligne : infra/README.md
+# Explication ligne par ligne : terraform/README.md
 # =============================================================================
 
 # -----------------------------------------------------------------------------
