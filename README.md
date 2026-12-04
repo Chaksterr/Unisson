@@ -143,10 +143,13 @@ cd infra && terraform destroy
 
 | Indicateur | Valeur |
 |---|---|
-| Annonces chargées (instantané du 16/09/2026) | … |
-| Annonces valides / en quarantaine | … / … (… %) |
-| Annonces avec un prix | … % |
-| Avis uniques · voyageurs distincts | … · … |
+| Annonces chargées (instantané du 16/09/2026) | 77 149 |
+| Annonces valides / en quarantaine | 77 118 / 31 (0,04 %) |
+| Règle à l'origine des rejets | R3 : prix supérieur à 10 000 € (31 annonces) |
+| Annonces avec un prix | 56,4 % |
+| Avis chargés → avis uniques en Silver | 2 503 875 → 2 474 769 (29 106 écartés, 1,16 %) |
+| Voyageurs distincts | 2 184 218 |
+| Arrondissements | 20 |
 
 ## Données
 
